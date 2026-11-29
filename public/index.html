@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b1a">
+<meta name="description" content="Seven prompts a day. Rarer answers launch you farther from Earth. How far out can you go?">
+<meta property="og:title" content="Astronomical">
+<meta property="og:description" content="Seven prompts a day. Rarer answers launch you farther from Earth.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%226%22%20fill%3D%22%23080b1a%22%2F%3E%3Cpath%20d%3D%22M12%203l1.8%206.2%206.2%202.8-6.2%202.8L12%2021l-1.8-6.2L4%2012l6.2-2.8z%22%20fill%3D%22%23ffc24d%22%2F%3E%3C%2Fsvg%3E">
+<title>Astronomical</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one centered mission-console column over a live starfield; three screens (home, flight, report). */
+:root {
+  --void: #080b1a;
+  --panel: #10142b;
+  --panel-2: #181d3a;
+  --line: #2a3060;
+  --star: #f1e8d4;
+  --dim: #8d93b8;
+  --signal: #ff6a3d;
+  --signal-ink: #1a0a04;
+  --t-o: #9aa3c4; --t-j: #c48d62; --t-l: #eadfc4; --t-c: #6fd6ea; --t-d: #b195ff; --t-a: #ffc24d; --t-x: #5b6188;
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+body { background: var(--void); color: var(--star); font-family: var(--f-body); font-size: 16px; line-height: 1.5; }
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+.wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; min-height: 100%; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+.mono { font-family: var(--f-mono); }
+.label { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+
+/* top bar */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { font-family: var(--f-display); font-weight: 900; font-size: 15px; letter-spacing: .06em; display: flex; align-items: center; gap: 8px; }
+.brand svg { width: 18px; height: 18px; color: var(--t-a); }
+
+/* home */
+.hero { display: flex; flex-direction: column; gap: 14px; padding-top: 6vh; }
+.hero h1 { font-family: var(--f-display); font-weight: 900; font-size: clamp(34px, 10.5vw, 58px); line-height: .95; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+.hero h1 span { display: block; color: var(--t-a); font-size: .36em; letter-spacing: .32em; font-weight: 500; margin-top: 12px; }
+.hero p { margin: 0; color: var(--dim); max-width: 40ch; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { font-family: var(--f-display); font-weight: 700; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; padding: 15px 22px; border-radius: 999px; transition: transform .12s ease, background .2s; }
+.btn:active { transform: scale(.97); }
+.btn-go { background: var(--signal); color: var(--signal-ink); }
+.btn-go:hover { background: #ff7f58; }
+.btn-ghost { border: 1px solid var(--line); color: var(--star); }
+.btn-ghost:hover { border-color: var(--dim); }
+.countdown { font-family: var(--f-mono); font-size: 13px; color: var(--dim); }
+
+.ladder { border-top: 1px solid var(--line); display: grid; }
+.ladder-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ladder-row svg { width: 22px; height: 22px; }
+.ladder-row b { font-weight: 600; font-size: 14px; }
+.ladder-row small { display: block; color: var(--dim); font-size: 13px; }
+.ladder-row .pts { font-family: var(--f-mono); font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* flight */
+.hud { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: end; }
+.pips { display: flex; gap: 5px; }
+.pip { width: 100%; max-width: 44px; height: 5px; border-radius: 3px; background: var(--line); flex: 1; }
+.pip.done { background: var(--dim); }
+.pip.now { background: var(--star); }
+.dist { font-family: var(--f-mono); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.dist b { font-size: 20px; font-weight: 500; color: var(--star); }
+.card { background: color-mix(in srgb, var(--panel) 62%, transparent); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.q { font-family: var(--f-display); font-weight: 700; font-size: clamp(22px, 6vw, 30px); line-height: 1.15; margin: 0; text-wrap: balance; }
+.sub { margin: -6px 0 0; color: var(--dim); font-size: 14px; }
+.fuel { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.fuel i { display: block; height: 100%; width: 100%; background: var(--star); transform-origin: left; }
+.fuel.low i { background: var(--signal); }
+.fuel-row { display: flex; justify-content: space-between; }
+.answer { display: flex; gap: 8px; }
+.answer input { flex: 1; min-width: 0; font: 500 18px var(--f-body); color: var(--star); background: var(--void); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; }
+.answer input::placeholder { color: var(--t-x); }
+.answer input:disabled { opacity: .5; }
+.answer .btn { padding: 13px 18px; border-radius: 12px; }
+.shake { animation: shake .35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.msg { min-height: 22px; font-size: 14px; color: var(--dim); margin: 0; }
+.msg.bad { color: #ff9b80; }
+.stamp { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; padding: 14px 16px; border-radius: 14px; border: 1px solid currentColor; animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+.next-ms { grid-column: 1 / -1; color: var(--dim); }
+.next-ms b { color: var(--star); font-weight: 500; }
+.stamp .ms { grid-column: 2; font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--t-a); }
+.stamp svg { grid-row: span 2; width: 36px; height: 36px; }
+.stamp .t { font-family: var(--f-display); font-weight: 700; font-size: 17px; letter-spacing: .04em; text-transform: uppercase; }
+.stamp .s { color: var(--star); font-size: 14px; }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* report */
+.score { display: flex; flex-direction: column; gap: 4px; }
+.score .big { font-family: var(--f-display); font-weight: 900; font-size: clamp(56px, 17vw, 92px); line-height: .9; font-variant-numeric: tabular-nums; }
+.score .big small { font-size: .3em; font-weight: 500; letter-spacing: .1em; color: var(--dim); margin-left: 6px; }
+.rank { font-family: var(--f-display); font-weight: 700; color: var(--t-a); letter-spacing: .06em; text-transform: uppercase; font-size: 14px; }
+.chart-wrap { overflow-x: auto; background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; }
+.chart-wrap svg { display: block; width: 100%; height: auto; min-width: 300px; }
+.bands { display: grid; border-top: 1px solid var(--line); }
+.band { display: grid; grid-template-columns: 82px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 14px; }
+.band .r { font-family: var(--f-mono); font-size: 12px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.band.me { color: var(--star); }
+.band.me .r { color: var(--t-a); }
+.log { display: grid; gap: 10px; }
+.entry { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; background: color-mix(in srgb, var(--panel) 85%, transparent); }
+.entry h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.entry .you { display: flex; align-items: center; gap: 8px; font-size: 14px; flex-wrap: wrap; }
+.entry .you svg { width: 18px; height: 18px; flex: none; }
+.chip { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.gem { font-size: 14px; color: var(--dim); border-top: 1px dashed var(--line); padding-top: 8px; }
+.gem b { color: var(--t-a); font-weight: 600; }
+.deep { font-size: 13px; color: var(--dim); }
+.deep b { color: var(--t-d); font-weight: 500; }
+h2.sec { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); font-weight: 500; margin: 8px 0 0; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--star); color: var(--void); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; z-index: 5; }
+.share-text { width: 100%; font: 13px var(--f-mono); background: var(--void); color: var(--star); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.mic { flex: none; width: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--void); display: grid; place-items: center; color: var(--star); }
+.mic svg { width: 20px; height: 20px; }
+.mic:hover { border-color: var(--dim); }
+.mic.on { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--signal) 30%, transparent); } }
+.answer input.provisional { color: var(--dim); font-style: italic; }
+.word { font: inherit; color: inherit; font-weight: 600; border-bottom: 1px dashed currentColor; padding: 0; line-height: 1.3; }
+.word:hover { color: var(--star); }
+.deep .word { color: var(--t-d); font-weight: 500; }
+.gem .word { color: var(--t-a); }
+.hint { font-size: 12px; color: var(--t-x); }
+details.all { border-top: 1px dashed var(--line); padding-top: 8px; }
+details.all summary { cursor: pointer; font-family: var(--f-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); list-style-position: outside; }
+details.all summary:hover { color: var(--star); }
+.tiers { display: grid; gap: 12px; margin-top: 12px; }
+.tier-h { display: flex; align-items: center; gap: 6px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
+.tier-h svg { width: 14px; height: 14px; }
+.tier-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.log, .entry { grid-template-columns: minmax(0, 1fr); }
+.pill { max-width: 100%; text-align: left; overflow-wrap: anywhere; font: 13px var(--f-body); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--star); background: var(--void); }
+.pill:hover { border-color: currentColor; }
+.pill.you { border-color: var(--signal); }
+.check { display: flex; gap: 8px; margin-top: 10px; }
+.check input { flex: 1; min-width: 0; font: 15px var(--f-body); color: var(--star); background: var(--void); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+.check button { font: 600 13px var(--f-body); padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); }
+.check-out { font-size: 13px; color: var(--dim); min-height: 18px; margin: 6px 0 0; }
+.sheet-bg { position: fixed; inset: 0; background: rgba(4, 6, 16, .6); z-index: 6; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 22px max(20px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; animation: rise .22s ease-out; max-height: 85vh; overflow-y: auto; }
+@keyframes rise { from { transform: translateY(30px); opacity: 0; } }
+.sheet-top { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.sheet h3 { margin: 4px 0 0; font-family: var(--f-display); font-weight: 700; font-size: 24px; line-height: 1.15; text-wrap: balance; }
+.sheet .x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); font-size: 18px; line-height: 1; flex: none; }
+.rar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.rar span { height: 8px; border-radius: 4px; background: var(--panel-2); }
+.rar-l { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; font-family: var(--f-mono); font-size: 9px; letter-spacing: .04em; color: var(--t-x); text-transform: uppercase; }
+.rar-l span { text-align: center; }
+.sheet-tier { display: flex; align-items: center; gap: 12px; }
+.sheet-tier svg { width: 40px; height: 40px; flex: none; }
+.sheet-tier b { font-family: var(--f-display); font-size: 18px; letter-spacing: .03em; text-transform: uppercase; display: block; }
+.sheet p { margin: 0; color: var(--dim); font-size: 14px; }
+.sheet p strong { color: var(--star); font-weight: 600; }
+.foot { color: var(--t-x); font-size: 12px; text-align: center; margin-top: auto; }
+@media (prefers-reduced-motion: reduce) { .stamp, .shake, .mic.on, .sheet { animation: none; } }
+</style>
+<style>html, body { margin: 0; }</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-o" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 12H3M21 12h-6M12 9V6"/><rect x="2" y="9.5" width="4" height="5" fill="currentColor" opacity=".35"/><rect x="18" y="9.5" width="4" height="5" fill="currentColor" opacity=".35"/></g><circle cx="12" cy="5" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-j" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5l6 3.5v7L12 19l-6-3.5v-7z"/><circle cx="12" cy="12" r="2.6"/></g><rect x="19" y="3" width="2.5" height="2.5" fill="currentColor" transform="rotate(20 20 4)"/><rect x="2.5" y="18.5" width="2" height="2" fill="currentColor"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24"><path d="M15.5 3.5A9 9 0 1 0 20.5 16 7.2 7.2 0 0 1 15.5 3.5z" fill="currentColor"/><circle cx="9" cy="10" r="1.3" fill="#080b1a" opacity=".35"/><circle cx="11" cy="16" r="1.8" fill="#080b1a" opacity=".35"/></symbol>
+  <symbol id="i-c" viewBox="0 0 24 24"><circle cx="16.5" cy="7.5" r="3.6" fill="currentColor"/><path d="M14 10L3 21M15.5 11.5L7 20.5M12.5 8.5L4 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></symbol>
+  <symbol id="i-d" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5" fill="currentColor"/><ellipse cx="12" cy="12" rx="10.5" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-18 12 12)"/></symbol>
+  <symbol id="i-a" viewBox="0 0 24 24"><path d="M12 1.5l2.2 7.6 7.8 2.9-7.8 2.9L12 22.5l-2.2-7.6L2 12l7.8-2.9z" fill="currentColor"/><circle cx="19.5" cy="4.5" r="1.3" fill="currentColor"/><circle cx="4.5" cy="19.5" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+<main class="wrap" id="app">
+  <div class="bar">
+    <div class="brand"><svg><use href="#i-a"/></svg>ASTRONOMICAL</div>
+    <div class="label" id="launchNo">Launch #1</div>
+  </div>
+
+  <section id="home" class="hero" aria-label="Home">
+    <h1>Astronomical<span>THE DAILY LAUNCH</span></h1>
+    <p>Seven prompts. Twenty-five seconds each. Any right answer counts, but rarer answers fly you farther from Earth. Everyone gets the same seven each day.</p>
+    <div class="cta-row">
+      <button class="btn btn-go" id="goDaily">Launch</button>
+      <button class="btn btn-ghost" id="goFree">Free flight</button>
+    </div>
+    <div class="countdown" id="homeNote">Loading star charts…</div>
+    <h2 class="sec">How far each answer takes you</h2>
+    <div class="ladder" id="ladder"></div>
+  </section>
+
+  <section id="flight" hidden aria-label="Flight">
+    <div class="hud">
+      <div class="pips" id="pips"></div>
+      <div class="dist"><b id="distNow">0</b> LY</div>
+      <div class="label next-ms" id="nextMs"></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <div class="label" id="qNum">Prompt 1 of 7</div>
+      <p class="q" id="qText"></p>
+      <p class="sub" id="qSub"></p>
+      <div>
+        <div class="fuel" id="fuel"><i id="fuelBar"></i></div>
+        <div class="fuel-row" style="margin-top:6px"><span class="label">Fuel</span><span class="label mono" id="secs">25s</span></div>
+      </div>
+      <form class="answer" id="form" autocomplete="off">
+        <input id="ans" type="text" placeholder="Type an answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your answer">
+        <button class="mic" id="mic" type="button" hidden aria-label="Say your answer" title="Say your answer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
+        <button class="btn btn-go" id="send" type="submit">Go</button>
+      </form>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div id="stampBox"></div>
+    </div>
+  </section>
+
+  <section id="report" hidden aria-label="Mission report" style="display:flex;flex-direction:column;gap:20px">
+    <div class="score">
+      <div class="label" id="repLabel">Mission report</div>
+      <div class="big" id="repScore">0<small>LY</small></div>
+      <div class="rank" id="repRank"></div>
+      <div class="chart-wrap" id="route" style="margin-top:10px"></div>
+    </div>
+    <div>
+      <h2 class="sec" style="margin-bottom:8px">Flight log &middot; farther = rarer</h2>
+      <div class="chart-wrap" id="chart"></div>
+    </div>
+    <div class="cta-row">
+      <button class="btn btn-go" id="share">Copy result</button>
+      <button class="btn btn-ghost" id="again">Free flight</button>
+      <button class="btn btn-ghost" id="toHome">Home</button>
+    </div>
+    <textarea class="share-text" id="shareText" rows="4" readonly hidden></textarea>
+    <div>
+      <h2 class="sec" style="margin-bottom:8px">Mission rank</h2>
+      <div class="bands" id="bands"></div>
+    </div>
+    <div>
+      <h2 class="sec" style="margin-bottom:8px">Answer key</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+  <div class="foot" id="foot"></div>
+  <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetName"></div></div>
+</main>
+
+<script>
+// Shared engine: data loading, answer normalization and matching.
+var ENGINE = (function () {
+  var TIERS = {
+    o: { key: "o", name: "Low Orbit", pts: 10 },
+    j: { key: "j", name: "Space Junk", pts: 15 },
+    l: { key: "l", name: "Lunar", pts: 30 },
+    c: { key: "c", name: "Comet", pts: 60 },
+    d: { key: "d", name: "Deep Space", pts: 85 },
+    a: { key: "a", name: "Astronomical", pts: 100 }
+  };
+  var ROMAN = { i: "1", ii: "2", iii: "3", iv: "4", v: "5", vi: "6", vii: "7", viii: "8", ix: "9", x: "10" };
+  var ORD = { first: "1", "1st": "1", second: "2", "2nd": "2", third: "3", "3rd": "3" };
+
+  function tokens(s, opt) {
+    s = String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    s = s.replace(/\u00f8/g, "o").replace(/\u00e6/g, "ae").replace(/\u00df/g, "ss");
+    s = s.replace(/\+\+/g, " plus plus ").replace(/#/g, " sharp ").replace(/&/g, " and ");
+    s = s.replace(/[\u2019\u2018'`\u00b4]/g, "");
+    s = s.replace(/[^a-z0-9]+/g, " ").trim();
+    var t = s ? s.split(" ") : [];
+    t = t.map(function (w, i) {
+      if (opt && opt.num && i === 0 && ORD[w]) return ORD[w];
+      return ROMAN[w] || w;
+    });
+    if (t.length > 1 && t[0] === "the") t.shift();
+    return t;
+  }
+  function norm(s, opt) { return tokens(s, opt).join(""); }
+
+  function parseList(str) {
+    if (!str) return [];
+    return str.split(";").map(function (e) { return e.trim(); }).filter(Boolean).map(function (e) {
+      var parts = e.split("/").map(function (p) { return p.trim(); }).filter(Boolean);
+      return parts;
+    });
+  }
+
+  function build(raw) {
+    var p = { q: raw.q, sub: raw.sub || "", fact: raw.f || "", entries: [], map: {}, miss: {}, opt: { num: !!raw.num, names: !!raw.names } };
+    ["a", "d", "c", "l", "j", "o"].forEach(function (tk) {
+      parseList(raw[tk]).forEach(function (parts) {
+        var ent = { name: parts[0], tier: tk, keys: [], alts: parts.slice(1) };
+        var idx = p.entries.length;
+        p.entries.push(ent);
+        var aliasSet = parts.slice();
+        parts.forEach(function (al) {
+          var m = al.match(/^(.*?)\s*\(.*\)\s*$/);
+          if (m && m[1]) aliasSet.push(m[1]);
+        });
+        aliasSet.forEach(function (al) {
+          var k = norm(al, p.opt);
+          if (!k) return;
+          if (ent.keys.indexOf(k) < 0) ent.keys.push(k);
+          if (!(k in p.map)) p.map[k] = idx;
+        });
+      });
+    });
+    if (p.opt.names) {
+      // auto-alias surname and first+last when unique within the prompt
+      var cand = {};
+      p.entries.forEach(function (ent, idx) {
+        var t = tokens(ent.name, p.opt);
+        if (t.length >= 2) {
+          [t[t.length - 1], t[0] + t[t.length - 1]].forEach(function (k) {
+            if (k.length < 3 || k in p.map) return;
+            (cand[k] = cand[k] || []).push(idx);
+          });
+        }
+      });
+      Object.keys(cand).forEach(function (k) {
+        var ids = cand[k].filter(function (v, i, a) { return a.indexOf(v) === i; });
+        if (ids.length === 1) { p.map[k] = ids[0]; p.entries[ids[0]].keys.push(k); }
+      });
+    }
+    Object.keys(raw.x || {}).forEach(function (k) { p.miss[norm(k, p.opt)] = raw.x[k]; });
+    p.gem = p.entries.filter(function (e) { return e.tier === "a"; })[0];
+    return p;
+  }
+
+  // Damerau-Levenshtein (optimal string alignment) with early cutoff
+  function dist(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 0; j <= b.length; j++) { d[0][j] = j; }
+    for (i = 1; i <= a.length; i++) {
+      var rowMin = Infinity;
+      for (j = 1; j <= b.length; j++) {
+        var cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        var v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
+        d[i][j] = v;
+        if (v < rowMin) rowMin = v;
+      }
+      if (rowMin > max) return max + 1;
+    }
+    return d[a.length][b.length];
+  }
+  function allowance(len) { return len <= 4 ? 0 : len <= 8 ? 1 : 2; }
+
+  // returns {entry, exact} | {miss: message} | null
+  function match(p, input) {
+    var k = norm(input, p.opt);
+    if (!k) return null;
+    if (k in p.map) return { entry: p.entries[p.map[k]], exact: true };
+    if (k in p.miss) return { miss: p.miss[k] };
+    var variants = [];
+    if (/es$/.test(k) && k.length > 4) variants.push(k.slice(0, -2));
+    if (/s$/.test(k) && k.length > 3) variants.push(k.slice(0, -1));
+    variants.push(k + "s");
+    for (var v = 0; v < variants.length; v++) if (variants[v] in p.map) return { entry: p.entries[p.map[variants[v]]], exact: true };
+    var best = null, bestD = 99;
+    var keys = Object.keys(p.map);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i], al = allowance(Math.min(key.length, k.length));
+      if (!al) continue;
+      var dd = dist(k, key, al);
+      if (dd <= al && dd < bestD) { bestD = dd; best = p.entries[p.map[key]]; }
+    }
+    if (best) return { entry: best, exact: false };
+    return null;
+  }
+
+  return { TIERS: TIERS, norm: norm, build: build, match: match, dist: dist, allowance: allowance };
+})();
+if (typeof module !== "undefined") module.exports = ENGINE;
+
+</script>
+<script>
+(function () {
+  "use strict";
+  var T = ENGINE.TIERS;
+  var ORDER = ["o", "j", "l", "c", "d", "a"];
+  var DESC = { o: "The first thing everyone says", j: "The \"clever\" pick everyone else had too", l: "Past the obvious", c: "Uncommon but recognizable", d: "Few people go this far", a: "One hand-picked gem per prompt" };
+  var EMOJI = { o: "🛰️", j: "🔩", l: "🌙", c: "☄️", d: "🪐", a: "🌟", x: "⬛" };
+  var BANDS = [
+    [0, 149, "Atmospheric", "You cleared the clouds. Plenty of sky left up there."],
+    [150, 299, "Orbital", "Steady flight. Now go looking for the weird stuff."],
+    [300, 449, "Lunar", "Past the Moon. Most crews turn back around here."],
+    [450, 599, "Interstellar", "You're charting places few people reach."],
+    [600, 700, "Astronomical", "Off the charts. The odds were astronomical."]
+  ];
+  var SECS = 25, PER_DAY = 7, EPOCH = new Date(2026, 10, 27);
+  var PROMPTS = [], state = null, timer = null;
+  var $ = function (id) { return document.getElementById(id); };
+  function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+  function icon(t, color) { return '<svg style="color:' + (color || "var(--t-" + t + ")") + '"><use href="#i-' + t + '"/></svg>'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // ---- daily schedule ----
+  function dayIndex(d) { var a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - EPOCH) / 864e5); }
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function perm(n, seed) { var a = [], r = rng(seed), i; for (i = 0; i < n; i++) a.push(i); for (i = n - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function dailySet(day) {
+    var n = PROMPTS.length, out = [], pos = Math.max(0, day) * PER_DAY;
+    while (out.length < PER_DAY) {
+      var cyc = Math.floor(pos / n), p = perm(n, 7919 + cyc * 104729)[pos % n];
+      if (out.indexOf(p) < 0) out.push(p);
+      pos++;
+    }
+    return out;
+  }
+  function todayKey() { return "astro-day-" + dayIndex(new Date()); }
+
+  // ---- starfield ----
+  var sky = $("sky"), ctx = sky.getContext("2d"), stars = [], speed = 0.02, boost = 0;
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function sizeSky() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    sky.width = innerWidth * dpr; sky.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    stars = []; var n = Math.round(innerWidth * innerHeight / 2600), r = rng(42);
+    for (var i = 0; i < n; i++) stars.push({ x: r() * innerWidth, y: r() * innerHeight, z: .2 + r() * .8, tw: r() * 6 });
+    drawSky(0);
+  }
+  // Landmarks you pass as your distance climbs (score in LY -> place on the route)
+  var MS = [
+    { at: 0, name: "Earth", tag: "EARTH", x: .5 },
+    { at: 40, name: "the ISS", tag: "ISS", x: .8 },
+    { at: 100, name: "the Moon", tag: "MOON", x: .2 },
+    { at: 175, name: "Mars", tag: "MARS", x: .8 },
+    { at: 260, name: "Jupiter", tag: "JUPITER", x: .24 },
+    { at: 350, name: "Saturn", tag: "SATURN", x: .76 },
+    { at: 440, name: "Pluto", tag: "PLUTO", x: .22 },
+    { at: 530, name: "Voyager 1", tag: "VOYAGER 1", x: .8 },
+    { at: 620, name: "Alpha Centauri", tag: "ALPHA CENTAURI", x: .28 },
+    { at: 700, name: "the edge of the galaxy", tag: "EDGE OF THE GALAXY", x: .5 }
+  ];
+  var cam = 0, camTarget = 0, landDim = .35, galaxyDots = (function () { var r = rng(7), a = []; for (var i = 0; i < 420; i++) { var arm = i % 2, d = Math.pow(r(), .7), th = d * 7 + arm * Math.PI + (r() - .5) * .6; a.push([d, th, r()]); } return a; })();
+  function setCam(v) { var r = reached(v); v = r.at + (v - r.at) * .08; camTarget = v; if (still) { cam = v; drawSky(0); } }
+  function circ(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
+  function glow(x, y, r, col) { var g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+  function drawLandmark(m, x, y, W, H) {
+    var lab = 0;
+    if (m.at === 0) {
+      var R = W * 1.6, top = y + H * .2 - 70;
+      glow(W / 2, top + R, R + 60, "rgba(90,150,255,0.25)");
+      var g = ctx.createLinearGradient(0, top, 0, top + 160); g.addColorStop(0, "#3b7bd8"); g.addColorStop(1, "#0c1e44");
+      circ(W / 2, top + R, R, g);
+      ctx.beginPath(); ctx.arc(W / 2, top + R, R, 0, Math.PI * 2); ctx.strokeStyle = "rgba(150,200,255,0.6)"; ctx.lineWidth = 2; ctx.stroke();
+      return;
+    }
+    ctx.save();
+    if (m.tag === "ISS") {
+      ctx.fillStyle = "#c9cfe6"; ctx.fillRect(x - 6, y - 2, 12, 4);
+      ctx.fillStyle = "#4a6ab8"; [-22, -14, 8, 16].forEach(function (dx) { ctx.fillRect(x + dx, y - 9, 6, 18); });
+      ctx.fillStyle = "#c9cfe6"; ctx.fillRect(x - 22, y - .75, 44, 1.5); lab = 16;
+    } else if (m.tag === "MOON") {
+      glow(x, y, 50, "rgba(234,223,196,0.18)"); circ(x, y, 28, "#ddd5c0");
+      circ(x - 9, y - 6, 6, "#bdb39c"); circ(x + 8, y + 9, 8, "#c6bca5"); circ(x + 10, y - 10, 3.5, "#bdb39c"); lab = 36;
+    } else if (m.tag === "MARS") {
+      glow(x, y, 40, "rgba(220,90,50,0.2)"); circ(x, y, 20, "#c4583a"); circ(x + 5, y + 4, 7, "#a4462e");
+      ctx.beginPath(); ctx.ellipse(x, y - 17, 8, 3, 0, 0, Math.PI * 2); ctx.fillStyle = "#f1e8d4"; ctx.fill(); lab = 28;
+    } else if (m.tag === "JUPITER") {
+      ctx.beginPath(); ctx.arc(x, y, 44, 0, Math.PI * 2); ctx.clip();
+      var bands = ["#d9b98c", "#b98a5e", "#e6cfa6", "#a8744c", "#dcc29a", "#b98a5e", "#e6cfa6", "#c49a6c"];
+      for (var b = 0; b < bands.length; b++) { ctx.fillStyle = bands[b]; ctx.fillRect(x - 44, y - 44 + b * 11, 88, 11); }
+      ctx.beginPath(); ctx.ellipse(x + 14, y + 12, 9, 5, 0, 0, Math.PI * 2); ctx.fillStyle = "#b5513a"; ctx.fill();
+      ctx.restore(); ctx.save(); lab = 52;
+    } else if (m.tag === "SATURN") {
+      ctx.translate(x, y); ctx.rotate(-.35);
+      ctx.beginPath(); ctx.ellipse(0, 0, 58, 13, 0, Math.PI, Math.PI * 2); ctx.strokeStyle = "rgba(226,196,138,0.75)"; ctx.lineWidth = 5; ctx.stroke();
+      circ(0, 0, 26, "#e2c48a"); ctx.fillStyle = "rgba(180,140,90,0.5)"; ctx.fillRect(-26, -4, 52, 5);
+      ctx.beginPath(); ctx.ellipse(0, 0, 58, 13, 0, 0, Math.PI); ctx.stroke();
+      ctx.restore(); ctx.save(); lab = 36;
+    } else if (m.tag === "PLUTO") {
+      circ(x, y, 12, "#c2a98e"); circ(x + 3, y + 3, 5, "#efe2cf"); lab = 22;
+    } else if (m.tag === "VOYAGER 1") {
+      ctx.strokeStyle = "#c9cfe6"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 26, y + 12); ctx.moveTo(x, y); ctx.lineTo(x + 22, y + 14); ctx.moveTo(x, y); ctx.lineTo(x, y - 30); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y - 6, 14, 5, 0, 0, Math.PI * 2); ctx.fillStyle = "#e8e2d2"; ctx.fill();
+      ctx.fillStyle = "#c48d62"; ctx.fillRect(x - 5, y, 10, 7); lab = 24;
+    } else if (m.tag === "ALPHA CENTAURI") {
+      glow(x - 10, y, 60, "rgba(255,200,90,0.45)"); glow(x + 14, y + 6, 44, "rgba(255,150,80,0.4)");
+      circ(x - 10, y, 7, "#fff3d0"); circ(x + 14, y + 6, 5, "#ffd6a8"); lab = 32;
+    } else {
+      ctx.translate(x, y); ctx.scale(1, .45);
+      glow(0, 0, 120, "rgba(180,150,255,0.35)"); glow(0, 0, 30, "rgba(255,240,210,0.8)");
+      for (var i = 0; i < galaxyDots.length; i++) { var g2 = galaxyDots[i], rr = g2[0] * 120; ctx.fillStyle = "rgba(241,232,212," + (.3 + g2[2] * .6).toFixed(2) + ")"; ctx.fillRect(Math.cos(g2[1]) * rr, Math.sin(g2[1]) * rr, 1.6, 1.6 / .45); }
+      ctx.restore(); ctx.save(); lab = 64;
+    }
+    ctx.restore();
+    ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(141,147,184,0.9)";
+    ctx.fillText(m.tag, x, y + lab + 12);
+  }
+  function drawLandmarks(W, H) {
+    var k = H / 78;
+    for (var i = 0; i < MS.length; i++) {
+      var m = MS[i], y = H * .8 - (m.at - cam) * k;
+      if (m.at === 0 ? y < H + 60 : (y > -140 && y < H + 140)) { ctx.globalAlpha = landDim; drawLandmark(m, W * m.x, y, W, H); ctx.globalAlpha = 1; }
+    }
+  }
+  function reached(n) { var r = MS[0]; for (var i = 0; i < MS.length; i++) if (n >= MS[i].at) r = MS[i]; return r; }
+  function nextMs(n) { for (var i = 0; i < MS.length; i++) if (MS[i].at > n) return MS[i]; return null; }
+  function drawSky(t) {
+    ctx.fillStyle = "#080b1a"; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    var g = ctx.createRadialGradient(innerWidth * .8, innerHeight * .1, 0, innerWidth * .8, innerHeight * .1, innerWidth * .9);
+    g.addColorStop(0, "rgba(110,80,200,0.16)"); g.addColorStop(1, "rgba(8,11,26,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i], a = .35 + .65 * s.z * (.75 + .25 * Math.sin(t / 900 + s.tw));
+      var len = boost * s.z * 30;
+      ctx.fillStyle = "rgba(241,232,212," + a.toFixed(3) + ")";
+      if (len > 1) ctx.fillRect(s.x, s.y, s.z * 1.4, len); else ctx.fillRect(s.x, s.y, s.z * 1.6, s.z * 1.6);
+    }
+    drawLandmarks(innerWidth, innerHeight);
+  }
+  function tick(t) {
+    var v = speed + boost * 6;
+    for (var i = 0; i < stars.length; i++) { var s = stars[i]; s.y += v * s.z; if (s.y > innerHeight) { s.y -= innerHeight; s.x = Math.random() * innerWidth; } }
+    boost *= 0.94; cam += (camTarget - cam) * .035; if (Math.abs(camTarget - cam) < .05) cam = camTarget; drawSky(t); requestAnimationFrame(tick);
+  }
+  addEventListener("resize", sizeSky); sizeSky();
+  if (!still) requestAnimationFrame(tick);
+  function thrust(pts) { if (!still) boost = Math.min(2.2, pts / 45); }
+
+  // ---- screens ----
+  function show(id) { ["home", "flight", "report"].forEach(function (s) { $(s).hidden = s !== id; }); scrollTo(0, 0); if (id === "home") setCam(0); landDim = id === "flight" ? 1 : id === "report" ? .45 : .35; if (still) drawSky(0); }
+  function renderNext() {
+    var n = total(), nx = nextMs(n);
+    $("nextMs").innerHTML = nx ? "Next: <b>" + nx.tag + "</b> \u00b7 " + (nx.at - n) + " LY to go" : "<b>You reached the edge of the galaxy</b>";
+  }
+
+  function renderLadder() {
+    $("ladder").innerHTML = ORDER.map(function (k) {
+      return '<div class="ladder-row">' + icon(k) + '<div><b style="color:var(--t-' + k + ')">' + T[k].name + '</b><small>' + DESC[k] + '</small></div><span class="pts">' + T[k].pts + ' LY</span></div>';
+    }).join("");
+  }
+
+  function untilMidnight() {
+    var n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.floor((m - n) / 1000);
+    var h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60);
+    return h + "h " + (mm < 10 ? "0" : "") + mm + "m";
+  }
+  function renderHome() {
+    var d = dayIndex(new Date());
+    $("launchNo").textContent = "Launch #" + (d + 1);
+    var done = store(todayKey());
+    if (done && done.finished) {
+      $("goDaily").textContent = "Today's report";
+      $("homeNote").textContent = "Today's launch: " + done.total + " LY. Next launch in " + untilMidnight() + ".";
+    } else if (done && done.results && done.results.length) {
+      $("goDaily").textContent = "Resume launch";
+      $("homeNote").textContent = "You're " + done.results.length + " of 7 into today's launch.";
+    } else {
+      $("goDaily").textContent = "Launch";
+      $("homeNote").textContent = PROMPTS.length + " prompts in the bank. New launch every day at midnight.";
+    }
+  }
+
+  // ---- flight ----
+  function startDaily() {
+    var d = dayIndex(new Date()), saved = store(todayKey());
+    if (saved && saved.finished) { state = { mode: "daily", set: saved.set, results: saved.results, day: d }; return renderReport(); }
+    state = { mode: "daily", day: d, set: dailySet(d), results: (saved && saved.results) || [] };
+    beginFlight();
+  }
+  function startFree() {
+    var all = perm(PROMPTS.length, (Math.random() * 1e9) | 0);
+    state = { mode: "free", set: all.slice(0, PER_DAY), results: [] };
+    beginFlight();
+  }
+  function save() {
+    if (state.mode !== "daily") return;
+    var total = state.results.reduce(function (s, r) { return s + r.pts; }, 0);
+    store(todayKey(), { set: state.set, results: state.results, finished: state.results.length >= PER_DAY, total: total });
+  }
+  function beginFlight() { show("flight"); nextPrompt(); }
+  function total() { return state.results.reduce(function (s, r) { return s + r.pts; }, 0); }
+
+  function nextPrompt() {
+    stopMic();
+    var i = state.results.length;
+    if (i >= PER_DAY) return renderReport();
+    var p = PROMPTS[state.set[i]];
+    state.cur = { p: p, locked: false, tries: [] };
+    $("pips").innerHTML = state.set.map(function (_, k) { return '<span class="pip ' + (k < i ? "done" : k === i ? "now" : "") + '"></span>'; }).join("");
+    $("distNow").textContent = total(); renderNext(); setCam(total());
+    $("qNum").textContent = "Prompt " + (i + 1) + " of " + PER_DAY + (state.mode === "free" ? " · free flight" : "");
+    $("qText").textContent = p.q;
+    $("qSub").textContent = p.sub; $("qSub").hidden = !p.sub;
+    $("msg").textContent = ""; $("msg").className = "msg";
+    $("stampBox").innerHTML = "";
+    var inp = $("ans"); inp.value = ""; inp.disabled = false; $("send").disabled = false;
+    $("send").textContent = "Go";
+    setTimeout(function () { inp.focus(); }, 30);
+    startClock();
+  }
+  function startClock() {
+    stopClock();
+    var t0 = performance.now(), bar = $("fuelBar"), fuel = $("fuel"), secs = $("secs");
+    function step(now) {
+      var left = Math.max(0, SECS - (now - t0) / 1000);
+      bar.style.transform = "scaleX(" + (left / SECS).toFixed(4) + ")";
+      fuel.classList.toggle("low", left <= 6);
+      secs.textContent = Math.ceil(left) + "s";
+      if (left <= 0) { timer = null; return timeout(); }
+      timer = requestAnimationFrame(step);
+    }
+    timer = requestAnimationFrame(step);
+  }
+  function stopClock() { if (timer) cancelAnimationFrame(timer); timer = null; }
+
+  function timeout() {
+    var c = state.cur; if (!c || c.locked) return;
+    finish({ q: c.p.q, input: "", name: null, tier: "x", pts: 0 }, "Out of fuel.");
+  }
+  function submit(e) {
+    e.preventDefault();
+    var c = state.cur; if (!c || c.locked) { if (c && c.locked) advance(); return; }
+    var inp = $("ans"), v = inp.value.trim(); if (!v) return;
+    var r = ENGINE.match(c.p, v), msg = $("msg");
+    if (r && r.entry) {
+      if (c.tries.indexOf(r.entry.name) < 0) c.tries.push(r.entry.name);
+      var t = r.entry.tier;
+      finish({ q: c.p.q, input: v, name: r.entry.name, tier: t, pts: T[t].pts });
+      return;
+    }
+    msg.className = "msg bad";
+    msg.textContent = r && r.miss ? r.miss : "Not on our star charts. Try another.";
+    inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+    inp.select();
+  }
+  function finish(res, why) {
+    stopMic();
+    var c = state.cur; c.locked = true; stopClock();
+    state.results.push(res); save();
+    $("ans").disabled = true;
+    $("distNow").textContent = total();
+    var t = res.tier;
+    var now = total(), passed = MS.filter(function (m) { return m.at > 0 && m.at > now - res.pts && m.at <= now; });
+    var msLine = passed.length ? '<span class="ms">Passed ' + passed.map(function (m) { return m.name; }).join(" and ") + "!</span>" : "";
+    renderNext(); setCam(now);
+    var line = t === "x" ? (why || "No answer.") + " 0 LY" : "“" + esc(res.name) + "” · +" + res.pts + " LY";
+    $("stampBox").innerHTML = '<div class="stamp" style="color:var(--t-' + t + ')">' + icon(t) + '<span class="t">' + (t === "x" ? "Scrubbed" : T[t].name) + '</span><span class="s">' + line + "</span>" + msLine + "</div>";
+    $("msg").textContent = ""; $("msg").className = "msg";
+    thrust(res.pts);
+    var b = $("send"); b.disabled = false; b.textContent = state.results.length >= PER_DAY ? "Report" : "Next";
+    b.focus();
+    clearTimeout(state.adv);
+    state.adv = setTimeout(advance, 2200);
+  }
+  function advance() { clearTimeout(state.adv); if (!state.cur || !state.cur.locked) return; state.cur = null; nextPrompt(); }
+
+  // ---- report ----
+  function bandFor(n) { for (var i = BANDS.length - 1; i >= 0; i--) if (n >= BANDS[i][0]) return i; return 0; }
+  function renderReport() {
+    stopClock(); show("report");
+    var tot = total(), bi = bandFor(tot);
+    $("repLabel").textContent = state.mode === "daily" ? "Launch #" + (state.day + 1) + " complete" : "Free flight complete";
+    $("repScore").innerHTML = tot + "<small>LIGHT-YEARS</small>";
+    $("repRank").textContent = BANDS[bi][2] + " \u00b7 made it past " + (tot >= 40 ? reached(tot).name : "the clouds");
+    $("route").innerHTML = route(tot); setCam(tot);
+    $("bands").innerHTML = BANDS.map(function (b, i) {
+      return '<div class="band' + (i === bi ? " me" : "") + '"><span class="r">' + b[0] + "–" + b[1] + '</span><span><b>' + b[2] + ".</b> " + b[3] + "</span></div>";
+    }).join("");
+    $("chart").innerHTML = chart(state.results);
+    $("log").innerHTML = state.results.map(function (r, i) {
+      var p = PROMPTS[state.set[i]], t = r.tier;
+      var deep = p.entries.filter(function (e) { return e.tier === "d"; });
+      if (deep.length < 3) deep = deep.concat(p.entries.filter(function (e) { return e.tier === "c"; }));
+      var pick = perm(deep.length, 31 * (state.set[i] + 1)).slice(0, 3).map(function (k) { return deep[k]; });
+      var you = t === "x" ? '<span style="color:var(--t-x)">' + icon("x") + "</span> No answer"
+        : icon(t) + wordBtn(i, entryOf(p, r.name)) + '<span class="chip" style="color:var(--t-' + t + ')">' + T[t].name + " +" + r.pts + "</span>";
+      return '<div class="entry"><h3>' + (i + 1) + ". " + esc(p.q) + '</h3><div class="you">' + you + "</div>" +
+        '<div class="gem">' + (t === "a" ? "You found the Astronomical answer! " : wordBtn(i, p.gem) + " was the Astronomical answer. ") + esc(p.fact) + "</div>" +
+        (pick.length ? '<div class="deep">Other far-out answers: ' + pick.map(function (e) { return wordBtn(i, e); }).join(", ") + "</div>" : "") +
+        allAnswers(i, p, r) + "</div>";
+    }).join("");
+    $("shareText").hidden = true;
+    var first = $("log").querySelector(".entry .hint"); if (first) first.hidden = false;
+  }
+  function route(tot) {
+    var W = 340, L = 16, R = 16, x = function (v) { return L + (W - L - R) * v / 700; }, f = "font-family=\"IBM Plex Mono, monospace\" font-size=\"8\"";
+    var s = '<svg viewBox="0 0 ' + W + ' 64" role="img" aria-label="Your route: ' + tot + ' of 700 light-years">';
+    s += '<line x1="' + x(0) + '" x2="' + x(700) + '" y1="32" y2="32" stroke="#2a3060" stroke-width="3" stroke-linecap="round"/>';
+    s += '<line x1="' + x(0) + '" x2="' + x(Math.min(tot, 700)) + '" y1="32" y2="32" stroke="#ffc24d" stroke-width="3" stroke-linecap="round"/>';
+    MS.forEach(function (m, i) {
+      var on = tot >= m.at, up = i % 2 === 0, short = m.tag.replace("ALPHA CENTAURI", "ALPHA CEN").replace("EDGE OF THE GALAXY", "MILKY WAY").replace("VOYAGER 1", "VOYAGER");
+      s += '<circle cx="' + x(m.at) + '" cy="32" r="4" fill="' + (on ? "#ffc24d" : "#080b1a") + '" stroke="' + (on ? "#ffc24d" : "#5b6188") + '" stroke-width="1.5"/>';
+      s += '<text x="' + x(m.at) + '" y="' + (up ? 18 : 54) + '" text-anchor="' + (i === 0 ? "start" : i === MS.length - 1 ? "end" : "middle") + '" fill="' + (on ? "#f1e8d4" : "#5b6188") + '" ' + f + '>' + short + '</text>';
+    });
+    s += '<path d="M' + x(Math.min(tot, 700)) + ' 26 l4 -6 h-8z" fill="#ff6a3d"/>';
+    return s + "</svg>";
+  }
+  function chart(res) {
+    var W = 340, H = 230, L = 14, R = 86, TOP = 20, BOT = 34, ph = H - TOP - BOT, pw = W - L - R;
+    var y = function (p) { return TOP + ph * (1 - p / 100); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Flight log: each answer plotted by distance">';
+    [["o", 10], ["l", 30], ["c", 60], ["d", 85], ["a", 100]].forEach(function (g) {
+      s += '<line x1="' + L + '" x2="' + (W - R + 6) + '" y1="' + y(g[1]) + '" y2="' + y(g[1]) + '" stroke="#2a3060" stroke-dasharray="2 4"/>';
+      s += '<text x="' + (W - R + 10) + '" y="' + (y(g[1]) + 3.5) + '" fill="var(--t-' + g[0] + ')" font-family="IBM Plex Mono, monospace" font-size="9">' + T[g[0]].name.toUpperCase() + "</text>";
+    });
+    s += '<rect x="0" y="' + y(0) + '" width="' + (W - R + 6) + '" height="' + BOT + '" fill="#121733"/>';
+    s += '<line x1="0" x2="' + (W - R + 6) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#5b6188"/>';
+    s += '<text x="' + (W - R + 10) + '" y="' + (y(0) + 3.5) + '" fill="#8d93b8" font-family="IBM Plex Mono, monospace" font-size="9">EARTH</text>';
+    for (var i = 0; i < 7; i++) {
+      var cx = L + pw * (i + .5) / 7, r = res[i];
+      s += '<text x="' + cx + '" y="' + (H - 12) + '" text-anchor="middle" fill="#8d93b8" font-family="IBM Plex Mono, monospace" font-size="10">' + (i + 1) + "</text>";
+      if (!r) continue;
+      var t = r.tier, cy = y(r.pts);
+      if (t === "x") { s += '<use href="#i-x" x="' + (cx - 7) + '" y="' + (y(0) - 7) + '" width="14" height="14" style="color:var(--t-x)"/>'; continue; }
+      s += '<line x1="' + cx + '" x2="' + cx + '" y1="' + y(0) + '" y2="' + (cy + 11) + '" stroke="var(--t-' + t + ')" stroke-width="1.5" opacity=".55"/>';
+      if (t === "a") s += '<circle cx="' + cx + '" cy="' + cy + '" r="15" fill="var(--t-a)" opacity=".18"/>';
+      s += '<use href="#i-' + t + '" x="' + (cx - 11) + '" y="' + (cy - 11) + '" width="22" height="22" style="color:var(--t-' + t + ')"/>';
+    }
+    return s + "</svg>";
+  }
+  function shareString() {
+    var tot = total();
+    var head = state.mode === "daily" ? "Astronomical #" + (state.day + 1) : "Astronomical free flight";
+    return head + " · " + tot + " LY\n" + state.results.map(function (r) { return EMOJI[r.tier]; }).join("") + "\n" + BANDS[bandFor(tot)][2];
+  }
+  function toast(t) { var d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 1800); }
+  $("share").addEventListener("click", function () {
+    var txt = shareString(), ta = $("shareText");
+    var fallback = function () { ta.value = txt; ta.hidden = false; ta.focus(); ta.select(); toast("Select and copy the text below"); };
+    try { navigator.clipboard.writeText(txt).then(function () { toast("Copied to clipboard"); }, fallback); } catch (e) { fallback(); }
+  });
+
+  // ---- wire up ----
+  $("form").addEventListener("submit", submit);
+  $("goDaily").addEventListener("click", startDaily);
+  $("goFree").addEventListener("click", startFree);
+  $("again").addEventListener("click", startFree);
+  $("toHome").addEventListener("click", function () { renderHome(); show("home"); });
+  // ---- rarity cards ----
+  function entryOf(p, name) { for (var k = 0; k < p.entries.length; k++) if (p.entries[k].name === name) return p.entries[k]; return null; }
+  function wordBtn(i, ent) { if (!ent) return ""; return '<button type="button" class="word" data-i="' + i + '" data-n="' + esc(ent.name) + '">' + esc(ent.name) + "</button>"; }
+  function allAnswers(i, p, r) {
+    var groups = ["a", "d", "c", "l", "j", "o"].map(function (k) {
+      var list = p.entries.filter(function (e) { return e.tier === k; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+      if (!list.length) return "";
+      return '<div><div class="tier-h" style="color:var(--t-' + k + ')">' + icon(k) + T[k].name + " \u00b7 " + list.length + "</div><div class=\"tier-list\">" +
+        list.map(function (e) { return '<button type="button" class="pill' + (r.name === e.name ? " you" : "") + '" data-i="' + i + '" data-n="' + esc(e.name) + '">' + esc(e.name) + "</button>"; }).join("") + "</div></div>";
+    }).join("");
+    return '<p class="hint" hidden>Tap any answer to see how rare it is.</p>' +
+      '<form class="check" data-i="' + i + '"><input type="text" id="chk' + i + '" placeholder="Would my answer have counted?" aria-label="Check an answer" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit">Check</button></form><p class="check-out" id="chkOut' + i + '" aria-live="polite"></p>' +
+      '<details class="all"><summary>All ' + p.entries.length + " answers on the charts</summary><div class=\"tiers\">" + groups + "</div></details>";
+  }
+  var lastFocus = null;
+  function openSheet(p, ent) {
+    var t = ent.tier, tierCount = p.entries.filter(function (e) { return e.tier === t; }).length, n = p.entries.length;
+    var rarer = p.entries.filter(function (e) { return T[e.tier].pts > T[t].pts; }).length;
+    var lvl = ORDER.indexOf(t);
+    var note = t === "a" ? p.fact : t === "j" ? "It feels obscure, but it's the off-the-beaten-path pick most people reach for, so it only gets you a little farther than the obvious answers."
+      : t === "o" ? "This is one of the first answers most people think of." : DESC[t] + ".";
+    var html = '<div class="sheet-top"><div><div class="label">' + esc(p.q) + '</div><h3 id="sheetName">' + esc(ent.name) + '</h3></div><button type="button" class="x" id="sheetX" aria-label="Close">\u00d7</button></div>' +
+      '<div class="sheet-tier" style="color:var(--t-' + t + ')">' + icon(t) + '<div><b>' + T[t].name + '</b><span class="mono" style="font-size:13px;color:var(--star)">+' + T[t].pts + " light-years</span></div></div>" +
+      '<div><div class="rar">' + ORDER.map(function (k, j) { return '<span style="' + (j <= lvl ? "background:var(--t-" + t + ")" : "") + '"></span>'; }).join("") + '</div><div class="rar-l" style="margin-top:5px"><span>Common</span><span></span><span></span><span></span><span></span><span>Rarest</span></div></div>' +
+      "<p>" + esc(note) + "</p>" +
+      "<p><strong>" + tierCount + "</strong> of the " + n + " accepted answers for this prompt are " + T[t].name + (rarer ? ". <strong>" + rarer + "</strong> " + (rarer === 1 ? "answer" : "answers") + " would have taken you farther." : ". Nothing goes farther.") + "</p>" +
+      (ent.alts && ent.alts.length ? "<p>Also accepted as: " + ent.alts.map(esc).join(", ") + "</p>" : "");
+    $("sheet").innerHTML = html; $("sheetBg").hidden = false;
+    lastFocus = document.activeElement; $("sheetX").focus();
+    $("sheetX").addEventListener("click", closeSheet);
+  }
+  function closeSheet() { $("sheetBg").hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  $("sheetBg").addEventListener("click", function (e) { if (e.target === $("sheetBg")) closeSheet(); });
+  addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("sheetBg").hidden) closeSheet(); });
+  $("log").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-n]"); if (!b) return;
+    var p = PROMPTS[state.set[+b.getAttribute("data-i")]], ent = entryOf(p, b.getAttribute("data-n"));
+    if (ent) openSheet(p, ent);
+  });
+  $("log").addEventListener("submit", function (e) {
+    var f = e.target.closest("form.check"); if (!f) return; e.preventDefault();
+    var i = +f.getAttribute("data-i"), p = PROMPTS[state.set[i]], v = $("chk" + i).value.trim(), out = $("chkOut" + i);
+    if (!v) return;
+    var r = ENGINE.match(p, v);
+    if (r && r.entry) { out.textContent = ""; openSheet(p, r.entry); }
+    else out.textContent = r && r.miss ? r.miss : "\u201c" + v + "\u201d isn't on our star charts for this prompt.";
+  });
+
+  // ---- voice answers (dictation) ----
+  var dict = null, listening = false;
+  function micState(on) { listening = on; $("mic").classList.toggle("on", on); $("mic").setAttribute("aria-label", on ? "Stop listening" : "Say your answer"); }
+  function stopMic() { if (dict && listening) dict.stop().catch(function () {}); }
+  if (window.claude && claude.use) claude.use("dictation").then(function (d) {
+    if (!d) return;
+    dict = d; $("mic").hidden = false;
+    d.onState(function (e) { micState(e.state === "listening" || e.state === "starting"); if (e.state === "idle") $("ans").classList.remove("provisional"); });
+    d.onPartial(function (e) { var c = state && state.cur; if (!c || c.locked || !e.text) return; $("ans").value = e.text.trim(); $("ans").classList.add("provisional"); });
+    d.onFinal(function (e) {
+      var c = state && state.cur; if (!c || c.locked) return;
+      var v = e.text.trim().replace(/[.!?,]+$/, "");
+      if (!v) return;
+      $("ans").classList.remove("provisional"); $("ans").value = v;
+      d.stop().catch(function () {});
+      $("form").requestSubmit();
+    });
+  }).catch(function () {});
+  $("mic").addEventListener("click", function () {
+    if (!dict) return;
+    if (listening) { stopMic(); return; }
+    var c = state && state.cur; if (!c || c.locked) return;
+    $("ans").value = "";
+    dict.start().catch(function (err) {
+      micState(false);
+      var m = $("msg"); m.className = "msg";
+      if (err && err.code === "not_granted") { m.textContent = "Microphone is off for this game. You can still type."; $("mic").hidden = true; }
+      else if (err && err.code === "unavailable") { m.textContent = "Voice answers aren't available here. Type instead."; $("mic").hidden = true; }
+      else if (err && err.code !== "stopped" && err.code !== "dismissed") m.textContent = "Couldn't hear that. Try again or type.";
+    });
+  });
+
+  renderLadder();
+  fetch("prompts.json").then(function (r) { return r.json(); }).then(function (raw) {
+    PROMPTS = raw.map(ENGINE.build);
+    renderHome();
+    $("foot").textContent = PROMPTS.length + " prompts · 1 point = 1 light-year";
+  }).catch(function () { $("homeNote").textContent = "Couldn't load the prompts. Refresh to try again."; });
+})();
+</script>
+</body>
+</html>
