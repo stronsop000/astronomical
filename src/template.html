@@ -181,6 +181,7 @@ details.all summary:hover { color: var(--star); }
     <div class="cta-row">
       <button class="btn btn-go" id="goDaily">Launch</button>
       <button class="btn btn-ghost" id="goFree">Free flight</button>
+      <button class="btn btn-ghost" id="fbHome">Feedback</button>
     </div>
     <div class="countdown" id="homeNote">Loading star charts…</div>
     <h2 class="sec">How far each answer takes you</h2>
@@ -226,6 +227,7 @@ details.all summary:hover { color: var(--star); }
       <button class="btn btn-go" id="share">Copy result</button>
       <button class="btn btn-ghost" id="again">Free flight</button>
       <button class="btn btn-ghost" id="toHome">Home</button>
+      <button class="btn btn-ghost" id="fbReport">Feedback</button>
     </div>
     <textarea class="share-text" id="shareText" rows="4" readonly hidden></textarea>
     <div>
@@ -635,6 +637,30 @@ details.all summary:hover { color: var(--star); }
   function closeSheet() { $("sheetBg").hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   $("sheetBg").addEventListener("click", function (e) { if (e.target === $("sheetBg")) closeSheet(); });
   addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("sheetBg").hidden) closeSheet(); });
+
+  // ---- feedback ----
+  function openFeedback() {
+    $("sheet").innerHTML =
+      '<div class="sheet-top"><div><div class="label">Testing feedback</div><h3 id="sheetName">How\'s the game?</h3></div>' +
+      '<button type="button" class="x" id="sheetX" aria-label="Close">×</button></div>' +
+      '<p style="color:var(--dim);font-size:14px;margin:0">Bug reports, confusing prompts, ideas — anything helps. Goes straight to Sophia.</p>' +
+      '<form id="fbForm"><textarea id="fbText" placeholder="Your feedback…" rows="5" style="width:100%;font:15px var(--f-body);color:var(--star);background:var(--void);border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical;box-sizing:border-box;margin-top:4px"></textarea>' +
+      '<div style="display:flex;gap:10px;margin-top:12px"><button type="submit" class="btn btn-go" style="flex:1">Send feedback</button></div></form>';
+    $("sheetBg").hidden = false;
+    lastFocus = document.activeElement;
+    setTimeout(function () { $("fbText").focus(); }, 80);
+    $("sheetX").addEventListener("click", closeSheet);
+    $("fbForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var txt = $("fbText").value.trim();
+      if (!txt) return;
+      window.open("mailto:sophiarstrong@gmail.com?subject=" + encodeURIComponent("Astronomical feedback") + "&body=" + encodeURIComponent(txt));
+      closeSheet();
+      toast("Thanks for the feedback!");
+    });
+  }
+  $("fbHome").addEventListener("click", openFeedback);
+  $("fbReport").addEventListener("click", openFeedback);
   $("log").addEventListener("click", function (e) {
     var b = e.target.closest("[data-n]"); if (!b) return;
     var p = PROMPTS[state.set[+b.getAttribute("data-i")]], ent = entryOf(p, b.getAttribute("data-n"));
